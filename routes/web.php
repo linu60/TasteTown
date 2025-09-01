@@ -49,12 +49,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/cart/update/{cart}', [CartController::class, 'update'])->name('cart.update');
     Route::delete('/cart/remove/{cart}', [CartController::class, 'destroy'])->name('cart.destroy');
     Route::delete('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
+    Route::post('/cart/update-ajax', [CartController::class, 'updateAjax'])->name('cart.updateAjax');
+    Route::post('/cart/update/{id}', [CartController::class, 'updateQuantity'])->name('cart.updateQuantity');
+    
 
     // Orders
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/checkout', [OrderController::class, 'store'])->name('orders.store'); // checkout
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('/place-order', [CartController::class, 'placeOrder'])->name('cart.placeOrder');
+    Route::get('/orders/{order}/download', [OrderController::class, 'download'])->name('orders.download');
+
 
 });
 

@@ -26,34 +26,32 @@ class CartController extends Controller
     /**
      * Add a food item to the cart
      */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'food_id' => 'required|exists:foods,id',
-            'quantity' => 'nullable|integer|min:1',
+   public function store(Request $request)
+{
+    $foodId = $request->food_id;
+
+    $cartItem = Cart::where('user_id', auth()->id())
+                    ->where('food_id', $foodId)
+                    ->first();
+
+    if ($cartItem) {
+        $cartItem->quantity += 1;
+        $cartItem->save();
+    } else {
+        Cart::create([
+            'user_id' => auth()->id(),
+            'food_id' => $foodId,
+            'quantity' => 1,
         ]);
-
-        $food = Food::findOrFail($request->food_id);
-        $quantity = $request->quantity ?? 1;
-
-        $cartItem = Cart::where('user_id', Auth::id())
-                        ->where('food_id', $food->id)
-                        ->first();
-
-        if ($cartItem) {
-            $cartItem->quantity += $quantity;
-            $cartItem->save();
-        } else {
-            Cart::create([
-                'user_id' => Auth::id(),
-                'food_id' => $food->id,
-                'quantity' => $quantity,
-            ]);
-        }
-
-        return redirect()->route('cart.index')
-                         ->with('success', 'Item added to cart successfully!');
     }
+
+    // ✅ If AJAX, return JSON instead of redirect
+    if ($request->ajax()) {
+        return response()->json(['success' => true]);
+    }
+
+    return redirect()->back()->with('success', 'Added to cart!');
+}
 
     /**
      * Update the quantity of an item in the cart
@@ -98,6 +96,20 @@ class CartController extends Controller
         return redirect()->route('cart.index')->with('success', 'Cart cleared successfully!');
     }
 
+    public function updateQuantity(Request $request, $id)
+{
+    $cartItem = Cart::where('user_id', auth()->id())
+                    ->where('food_id', $id)
+                    ->first();
+
+    if ($cartItem) {
+        $cartItem->quantity = $request->quantity;
+        $cartItem->save();
+    }
+
+    return response()->json(['success' => true]);
+}
+
     /**
      * Place an order from the cart
      */
@@ -129,6 +141,8 @@ class CartController extends Controller
             'price' => $item->food->price,
         ]);
     }
+
+
 
     // Clear the cart after placing order
     Cart::where('user_id', $userId)->delete();
